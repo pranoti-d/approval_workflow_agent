@@ -192,7 +192,7 @@ def add_information(con, models, registry, master, facts, item, by: str, text: s
         proposal = models.propose(facts, master, registry, notes)
         modelling.record(con, item["doc_id"], proposal, notes, basis=basis_of(steps.evaluate(facts, master, registry)))
         for c in state["candidates"]:                    # an earlier proposal is no longer the maker's
-            c["why"] = c["why"].replace("the maker's proposal; ", "").replace("the maker's proposal", "an earlier proposal of the maker")
+            c["why"] = c["why"].replace("the maker model's proposal; ", "").replace("the maker model's proposal", "an earlier proposal of the maker model")
         offer_proposal(state, master, proposal)
         message += ". The maker, asked again with it: %s. %s" % (
             describe(proposal["answer"]) if proposal["answer"] else "no usable answer", proposal["summary"])

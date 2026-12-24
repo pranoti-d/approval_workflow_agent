@@ -131,6 +131,7 @@ def e(value) -> str:
 
 
 STATUS_WORDS = {"open": "pending maker review", "escalated": "pending checker review"}
+OUTCOME_WORDS = {"escalated": "sent to checker review"}
 
 
 def badge(status) -> str:
@@ -202,7 +203,7 @@ def models_box(con, doc_id) -> str:
         maker = v["role"] == "maker"
         out.append('<div class="card"><div><strong>%s</strong> %s <span class="muted small">%s &middot; %s%s</span></div><dl>'
                    '<dt>%s</dt><dd>%s</dd>%s<dt>Its reasons</dt><dd>%s</dd>%s%s%s</dl><div class="muted small">%s</div></div>' % (
-                       "Maker" if maker else "Checker", "" if maker else badge(v["verdict"] or "unavailable"), e(v["model"]), e(v["decided_at"]),
+                       "Maker model" if maker else "Checker model", "" if maker else badge(v["verdict"] or "unavailable"), e(v["model"]), e(v["decided_at"]),
                        " &middot; proposal %d of %d" % (len(makers), len(makers)) if maker and len(makers) > 1 else "",
                        "It proposes" if maker else "It chose, on its own", e(describe(answer)),
                        "" if maker else "<dt>Compared with</dt><dd>%s</dd>" % e(describe(json.loads(v["compared_with"])) if v["compared_with"] else "-"),
@@ -211,7 +212,7 @@ def models_box(con, doc_id) -> str:
                        "<dt>It looked up</dt><dd><ul>%s</ul></dd>" % looked if looked else "",
                        "<dt>It was given</dt><dd><ul>%s</ul></dd>" % "".join("<li>%s</li>" % e(n) for n in notes) if notes else "",
                        "A proposal for a person to decide. It is applied without a person only when code can prove it "
-                       "from an identifier and the checker agrees."
+                       "from an identifier and the checker model agrees."
                        if maker else "It was never shown the answer it is compared with. Code compares the two."))
     return "".join(out)
 
@@ -233,7 +234,8 @@ def human_checks_box(con, review_id) -> str:
             e(q["error"]) if "error" in q else e(", ".join(q["records"]) or "no record")) for q in json.loads(v["lookups_json"]))
         out.append('<div class="card"><div>%s <span class="badge">%s</span> <span class="muted small">%s &middot; %s &middot; decided by %s</span></div>'
                    '<dl><dt>The maker chose</dt><dd>%s</dd><dt>The checker model chose</dt><dd>%s</dd><dt>Its reasons</dt><dd>%s</dd>%s%s%s</dl></div>' % (
-                       badge(v["verdict"]), e(v["outcome"].replace("_", " ")), e(v["model"]), e(v["checked_at"]), e(v["decided_by"]),
+                       badge(v["verdict"]), e(OUTCOME_WORDS.get(v["outcome"], v["outcome"].replace("_", " "))),
+                       e(v["model"]), e(v["checked_at"]), e(v["decided_by"]),
                        e(describe(json.loads(v["choice_json"]))), e(describe(json.loads(v["answer_json"])) if v["answer_json"]
                          else "not asked" if v["verdict"] == "not_checked" else "no answer"),
                        e(v["summary"]),
@@ -331,7 +333,7 @@ def list_page(con, view, user, flash) -> bytes:
         # the Maker column appears once the maker has run
         body.append("<table><thead><tr><th>Id</th><th>Document</th><th>Name on document</th><th>Review status</th>"
                     "<th>Decided by (maker)</th><th>For you?</th><th>Reason</th>%s<th>Candidates</th></tr></thead><tbody>" % (
-                        "<th>Maker proposes</th>" if proposals else ""))
+                        "<th>Maker model proposes</th>" if proposals else ""))
         for r in rows:
             mine = decisions.get(r["review_id"], [])
             stage, kind = review_status(r, mine)
@@ -431,7 +433,7 @@ def item_page(con, item, reviewer, flash) -> bytes:
                           'placeholder="for example: this company was acquired by Orchard Gate Holdings in 2025"></label>'
                           '<button name="action" value="info" class="plain" title="Kept on the item. The maker treats it as a lead '
                           'and verifies it with its lookups">%s</button></div>' % (
-                              "Add information and ask the maker again" if Handler.checked else "Add information")))
+                              "Add information and ask the maker model again" if Handler.checked else "Add information")))
     body.append("<h2>Candidates</h2>")
     if not candidates:
         body.append('<p class="muted">The agent found none.</p>')
@@ -456,8 +458,8 @@ def item_page(con, item, reviewer, flash) -> bytes:
                     'and identifiers are taken from the document">Add as a new client and link</button>'
                     '<button name="action" value="reject" class="reject">%s</button></div>'
                     '<datalist id="clients">%s</datalist></form>' % (
-                        "Propose to reject",
                         "".join('<option%s>%s</option>' % (" selected" if t == "unlisted" else "", t) for t in CLIENT_TYPES),
+                        "Propose to reject",
                         "".join('<option value="%s">%s</option>' % (e(r["client_id"]), e(r["client_name"])) for r in clients)))
     return page("Review item %d" % rid, "".join(body), flash)
 
@@ -529,7 +531,7 @@ def help_page(models_on: bool) -> bytes:
         step % ("Run the agent.", "On the Queue page, press <em>Run the agent again</em>. It links every document whose identifier matches one client, "
                                   "and leaves the rest in the queue. Do this after new documents arrive and after a batch of approvals."),
         step % ("Open an item.", "Click its id. You see what the document says, the PDF, the evidence, and the candidates"
-                                 + (", with the maker's proposal first." if models_on else ".")),
+                                 + (", with the maker model's proposal first." if models_on else ".")),
         step % ("Decide it, as the maker.", "Press the button on the right candidate, or link to any client id, or add a new client. "
                                             "If none is right and the document should not be here, propose to reject it with a note. "
                                             "Nothing is applied yet: the item moves to <em>Waiting for a checker</em>."),
@@ -853,8 +855,9 @@ def main():
     count = len(auth.list_users(users))
     users.close()
     print("review screen on http://%s  (Ctrl-C to stop)" % HOSTS[0])
-    print("models on: the maker proposes, and every approval is checked by the checker before it is applied" if Handler.checked
-          else "models off: approvals are applied as given (start with --models to switch the maker and checker on)")
+    print("models on: the maker model proposes, and the checker model's answer is shown to the human checker" if Handler.checked
+          else "models off: no model proposals or advice (start with --models to switch the maker and checker models on)")
+    print("every decision needs two signed-in users: one decides, a different one confirms")
     print("%d user(s) can sign in" % count if count else
           "NO USERS YET: nobody can sign in. Create one with `uv run python -m agent.cli user add YOUR-NAME`")
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

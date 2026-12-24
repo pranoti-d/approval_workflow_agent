@@ -34,15 +34,47 @@ The pattern, in order:
 
 ## Result on the sample data
 
-| Outcome | Models off |
-|---|---|
-| Direct lookup, applied by code | 52 |
-| Left open for a person | 54 |
-| **Total quarantined** | **106** |
+| Outcome | Models off | Models on (one real run, 2026-12-24) |
+|---|---|---|
+| Direct lookup, applied by code | 52 | 53 |
+| Proven by identifier, maker and checker models agree | 0 | 5 |
+| Left open for people | 54 | 48 |
+| **Total quarantined** | **106** | **106** |
 
-The 54 are renamed, acquired, spun-off, newly listed and closed companies, fat-finger mistakes, and documents with only a name. With the models on, 6 of them (spun-off and newly listed companies with an identifier the registry confirms) can be applied without a person if both models agree; that has not been measured.
+- **The five applied without a person** are spun-off and newly listed companies with an identifier the registry confirms: GE Vernova, Kenvue, Solventum, Arm Holdings and Reddit. The extra direct lookup is the second Reddit form, linked once the first had added the client.
+- **The models-on run** asked the maker model about 55 documents and the checker model about 5 (all 5 agreed), and took 75 seconds. Its cost was not measured.
+- **What the maker model proposed for the 55:** link to an existing client 29, add a new client 11, re-open a closed client 8, cannot tell 7.
+- **A proposal is not a decision.** The eight "re-open a closed client" proposals are for companies such as Lehman Brothers and Bed Bath & Beyond. The identifiers do match the closed rows, but whether to re-open a bankrupt company's account is exactly the call left to the two people.
 
-All seven invariants in `make check` pass.
+All seven invariants in `make check` pass after a run with the models off. `make check` was not run on the models-on scratch copy.
+
+## One resolution, step by step
+
+Three invoices name Activision Blizzard, Inc. The reviewer does not need to know the company was acquired: the maker model has already proposed where the invoices belong. She decides, and a second reviewer confirms.
+
+The screenshots are from the review screen with the models on (`make review-ui-models`), on a scratch copy of the sample data with two sample reviewers, Asha and Ravi. The agent was first run once with the models on over all 106 documents. The model answers shown are real answers from `claude-opus-5-6`, from that run on 2026-12-24. Another run may word them differently.
+
+**1. The run has already asked the maker model.** Nobody invokes it. The run asks it about every document the direct lookup did not settle, and the queue shows its proposal for each one in the *Maker model proposes* column.
+
+![The queue after a run with the models on](docs/screenshots/1-queue-with-model-proposals.png)
+
+**2. The maker opens the item and finds the proposal waiting.** The maker model says the invoice's code and name match client C0042, which is merged into C0002, Microsoft Corporation, and proposes linking to Microsoft. Microsoft is the first candidate, marked as the maker model's proposal. The registry candidate below it carries the note "Acquired by Microsoft Corporation in October 2023".
+
+![The item page as Asha, the maker, sees it](docs/screenshots/2-maker-asha-model-proposal.png)
+
+**3. The maker decides. Nothing is applied.** Asha presses *Link to this client* on Microsoft. The checker model then decides the same document without seeing her choice, and reaches the same answer. The item is now pending checker review.
+
+![The queue after the maker's decision](docs/screenshots/3-after-maker-decision.png)
+
+**4. The checker reviews the decision.** Ravi sees Asha's decision, the *Maker model* and *Checker model* boxes with their reasons and lookups, and the evidence. The status reads *Pending checker review (checker model agrees)*. He can confirm the decision or send it back with a note. He cannot change it.
+
+![The item page as Ravi, the human checker, sees it](docs/screenshots/4-human-checker-ravi.png)
+
+**5. The checker confirms. The decision is applied, once for all three invoices.** The invoice is linked to Microsoft, and the two other invoices that say exactly the same are approved with it.
+
+![The queue after the confirmation](docs/screenshots/5-after-confirmation.png)
+
+A reviewer can still ask the maker model again for one item, by typing what they know or a question in *Something the records do not show*.
 
 ## Current state
 

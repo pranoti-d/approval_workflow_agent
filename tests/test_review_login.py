@@ -268,6 +268,8 @@ def test_the_queue_shows_each_reviewer_what_is_theirs_to_decide(screen):
     link = 'href="/item/%d"' % rid
     _, text = screen.request("GET", "/", cookie=asha)
     assert link in text and "Pending maker review" in text
+    _, item = screen.request("GET", "/item/%d" % rid, cookie=asha)                 # the buttons carry their own labels
+    assert 'class="reject">Propose to reject</button>' in item and '<option selected>unlisted</option><option>individual</option></select>' in item
     screen.request("POST", "/item/%d/decide" % rid, {"action": "reject", "note": "not a client", "csrf": screen.csrf(asha)}, cookie=asha)
 
     _, mine = screen.request("GET", "/", cookie=asha)                     # no longer hers: it waits for a checker

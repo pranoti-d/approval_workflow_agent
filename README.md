@@ -96,7 +96,7 @@ An LEI or tax id that matches two active clients is a conflict, not a match. Tha
 
 ### Why a document is with a person
 
-The queue's `reason` is what code found. The maker's proposal is shown beside it.
+The queue's `reason` is what code found. The maker model's proposal is shown beside it.
 
 | Reason | Meaning |
 |---|---|
@@ -217,7 +217,7 @@ make review-ui-models     # models on: the maker proposes and the checker confir
 |---|---|---|
 | 1. Create your account | The first page, on first use only | Type a name and a password. Later reviewers are added on the Users page |
 | 2. Run the agent | Queue, **Run the agent again** | It links every document whose identifier matches one client and leaves the rest in the queue |
-| 3. Open an item | Queue, click an id | You see what the document says, the PDF, the evidence and the candidates. With the models on, the maker's proposal is first |
+| 3. Open an item | Queue, click an id | You see what the document says, the PDF, the evidence and the candidates. With the models on, the maker model's proposal is first |
 | 4. Decide it, as the maker | The item page | Press the button on the right candidate, link to any client id, add a new client, or propose to reject with a note. Nothing is applied yet |
 | 5. Or add what you know | The item page, **Something the records do not show** | For example an acquisition. With the models on, the maker model checks it and proposes again |
 | 6. Check other people's decisions, as the checker | Queue, **For me to decide**, status **Pending checker review** | **Confirm**, which applies the decision, or **Send back** with a note, which re-opens the item |
@@ -283,13 +283,14 @@ make review      # the open review queue
 
 On the sample data, from a fresh `make reset`:
 
-| Outcome | `make run` (models off) |
-|---|---|
-| Auto-approved by direct lookup (R1 to R6) | 52 |
-| Left open for a person | 54 |
-| **Quarantined in total** | **106** |
+| Outcome | `make run` (models off) | `make run-models` (one real run, 2026-12-24) |
+|---|---|---|
+| Auto-approved by direct lookup (R1 to R6) | 52 | 53 |
+| Auto-approved, proven by identifier, maker and checker models agree | 0 | 5 |
+| Left open for people | 54 | 48 |
+| **Quarantined in total** | **106** | **106** |
 
-With the models on, 6 of the 54 open documents carry an identifier that the registry can prove (the spun-off and newly listed companies). Those are the ones that can be applied without a person, and only if the maker and checker models both reach the proven answer. This has not been measured on this data.
+The five applied without a person are spun-off and newly listed companies with an identifier the registry confirms. The models-on run asked the maker model about 55 documents and the checker model about 5, and took 75 seconds; its cost was not measured, and another run may answer differently. [OVERVIEW.md](OVERVIEW.md) walks through one resolution with screenshots.
 
 `make report` lists the open items by reason.
 
@@ -322,7 +323,7 @@ make review-ui                                    # http://127.0.0.1:8766
 
 The steps are in [Working in the browser](#working-in-the-browser). The details:
 
-The same queue and the same decisions as the commands above, as a page: the items to decide and to check, one item with its evidence, candidates and PDF, a button per candidate, a box for any active client id, adding a new client of a chosen type, adding information, and reject. Once the models have run, the list shows what the maker proposes for each document, and the item page shows the maker's proposal and every answer of the checker with their reasons, doubts and lookups. The buttons call the `review` commands' own functions, so an approval is implemented once. **Run the agent again** is `make run`, or `make run-models` when the screen was started with the models on.
+The same queue and the same decisions as the commands above, as a page: the items to decide and to check, one item with its evidence, candidates and PDF, a button per candidate, a box for any active client id, adding a new client of a chosen type, adding information, and reject. Once the models have run, the list shows what the maker model proposes for each document, and the item page shows the maker model's proposal and every answer of the checker with their reasons, doubts and lookups. The buttons call the `review` commands' own functions, so an approval is implemented once. **Run the agent again** is `make run`, or `make run-models` when the screen was started with the models on.
 
 **Signing in.** Every page needs a sign-in, and the name on a decision is the signed-in user. It cannot be typed into a form, so the checker of an item is a different account from its maker.
 
@@ -485,10 +486,10 @@ The measured comparison (`make spike`) covers only the lookup-and-rules step, an
 - **Tested by running, on the current sample data:** seed, run, check, the LangGraph comparison (0 of 106 decisions differ) and `make test`. Each of the 106 documents landed where its case was meant to: 52 applied by the direct lookup, 54 left for a person. The HTTP registry and the dry run were tested on the earlier data and not re-run.
 - **Live registry, tested:** against stub servers shaped like the real responses (merging, twin names, dual-class tickers, unknown and inactive LEIs, the rate limiter, parallel against one-at-a-time), and against the real GLEIF and EDGAR company records for Apple and Microsoft.
 - **Live registry, not tested:** the download of the SEC's company list, which needs `SEC_USER_AGENT` with a real contact. The test used a two-company list in its place. `make dry-run-live` has not been run.
-- **Maker and checker flow, tested on the earlier data only:** with a stand-in for the models, not the real API. Proposals proven by identifier were applied when both models agreed; a maker that did not propose the proven answer, and a checker that disagreed, was unsure or gave no answer, each left the document with a person. It has not been re-run on the current sample data.
+- **Maker and checker flow, tested with the real models once:** one run with the models on over the 106 sample documents on a scratch copy (2026-12-24): 53 direct lookups, 5 proposals proven by identifier and applied after the checker model agreed, 48 left for people. One item was then decided by a maker, checked by the checker model, and confirmed by a second user on the review screen. The failure paths (a checker model that disagrees, is unsure or gives no answer) were tested only with a stand-in, on the earlier data.
 - **Human gate, tested:** through the commands on a scratch copy. A maker's approval and a maker's rejection each left the document quarantined and pending checker review; the maker was refused as their own checker in any letter case; a second decision on a pending item was refused; a return re-opened the item with nothing applied; a confirmation applied the approval, including re-opening a closed client, and closed the other documents it settled. With a stand-in checker model its answer was stored and applied nothing. Added information (tested before the human checker was added): it was kept, the maker model was asked again with it, and its new proposal became the first candidate.
 - **Earlier versions, tested with a stand-in:** the tool loop (two lookups at once, an invalid input, a model that never stops asking, the six-request cap), a refusal, a malformed answer and a sign-in failure. That loop is unchanged.
-- **Models, not tested:** a real call to the Anthropic API. No credentials were available, so what the maker proposes and the checker answers on these documents, which lookups they choose, how often they agree, and what it costs, is unknown.
+- **Models, not measured:** what the run costs, how the answers vary between runs, and whether the maker model's 55 proposals are right. Nobody has reviewed them against the cases.
 - **Not re-tested since the client-type change:** `review approve` and `review reject` typed in the terminal. The screen calls the same functions, and reject is unchanged.
 - **Not tested:** the former-name search against the HTTP registry stub and the live registry. Only the local file was run.
 - **Sign-in and the screen's pages, tested:** `make test` runs 29 tests on scratch files: password hashing and lockout, and the review screen over real HTTP (no page or decision without a sign-in, a typed name is ignored, an approval is not applied until a different signed-in user confirms it, sending back, the per-reviewer tabs and review statuses, one confirmed decision closing identical documents, no new client over another client's code, form tokens, sign-out, one user's messages are not shown to another). The sign-in page was not used in a browser by hand.
