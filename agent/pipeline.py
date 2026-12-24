@@ -148,7 +148,7 @@ def offer_proposal(state, master, proposal) -> None:
         at = len(state["candidates"]) - 1
     if at is not None:
         c = state["candidates"].pop(at)
-        c["why"] = "the maker's proposal" + ("; " + c["why"] if c["why"] and not c["why"].startswith("the maker's proposal") else "")
+        c["why"] = "the maker model's proposal" + ("; " + c["why"] if c["why"] and not c["why"].startswith("the maker model's proposal") else "")
         state["candidates"].insert(0, c)
 
 
