@@ -62,7 +62,7 @@ quarantined document
 - **Two people on every human decision:** whoever decides an item is its maker, and a different person, the checker, confirms it or sends it back. Nothing a person decides is applied on one person's say, approvals and rejections alike.
 - **Without the models** (the default, no `--models`): step 1 runs, everything else goes to a person with the candidates code found, and the checker sees no model answer. The two-person rule is the same.
 
-A flow chart: https://claude.ai/artifact/NYmPivr8jVrNxmwb6P2Vhr (private to its owner). It shows the flow before the human checker was added: there, the checker model's agreement applied an approval.
+A flow chart: https://claude.ai/artifact/NYmPivr8jVrNxmwb6P2Vhr (private to its owner).
 
 ### The rungs
 
